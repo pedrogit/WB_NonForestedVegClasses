@@ -68,7 +68,7 @@ Init <- function(sim){
   }
   # Project, crop and mask the base LCC map to rasterToMatch
   # This is done only once wherever the LCC was instanciated from (default, rstLCC or simInit)
-  if (!.compareRas(sim$WB_NonForestedVegClassesBaseLCCMap, sim$rasterToMatch, stopOnError = FALSE))
+  if (!.compareRas(sim$WB_NonForestedVegClassesBaseLCCMap, sim$rasterToMatch, stopOnError = FALSE)){
     sim$WB_NonForestedVegClassesBaseLCCMap <- postProcess(
       sim$WB_NonForestedVegClassesBaseLCCMap,
       projectTo = sim$rasterToMatch,
@@ -76,6 +76,7 @@ Init <- function(sim){
       cropTo = sim$rasterToMatch,
       maskTo = sim$rasterToMatch
     )
+  }
   return(invisible(sim))
 }
 
