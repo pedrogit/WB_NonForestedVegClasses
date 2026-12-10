@@ -6,7 +6,7 @@ defineModule(sim, list(
     person("Pierre", "Racine", email= "pierre.racine@sbf.ulaval.ca", role = "aut")
   ),
   childModules = character(0),
-  version = list(WB_LichenBiomass = "0.0.0.1"),
+  version = list(WB_NonForestedVegClasses = "0.0.0.1"),
   timeframe = as.POSIXlt(c(NA, NA)),
   timeunit = "year",
   # citation = list("citation.bib"),
