@@ -14,8 +14,8 @@ defineModule(sim, list(
   reqdPkgs = list("reproducible"),
   loadOrder = list(after = c("Biomass_core")),
   parameters = rbind(
-    defineParameter("WB_NonForestedVegClassesTimeStep", "numeric", 1, NA, NA,
-                    "Simulation time at which the non-forested map is regenerated."),
+    defineParameter("WB_NonForestedVegClassesTimeStep", "numeric", NA_real_, NA, NA,
+                    "Years between nonforest map updates. NA follows Biomass_core, or defaults to 10 years without it."),
     defineParameter("baseLCCYear", "numeric", 2010, NA, NA,
                     "Year of the default LCC to load.")
   ),
@@ -42,17 +42,34 @@ defineModule(sim, list(
 ))
 
 doEvent.WB_NonForestedVegClasses = function(sim, eventTime, eventType) {
+  # Use Biomass_core's updated pixelGroupMap (summary at 8.25), before lichen (8.8).
+  mapPriority <- 8.4
   switch(
     eventType,
     
     init = {
+      interval <- P(sim)$WB_NonForestedVegClassesTimeStep
+      if (identical(interval, NA_real_) || identical(interval, NA)) {
+        interval <- params(sim)$Biomass_core$successionTimestep
+        if (is.null(interval)) interval <- 10
+      }
+      if (length(interval) != 1L || !is.numeric(interval) || !is.finite(interval) || interval <= 0)
+        stop("WB_NonForestedVegClassesTimeStep must be a single finite positive number or NA.")
+      mod$nonforestMapInterval <- interval
+      mod$nonforestMapIndex <- 0L
       sim <- Init(sim)
-      sim <- scheduleEvent(sim, time(sim), "WB_NonForestedVegClasses", "reComputeNonForestedAreaMap", 2)
+      sim <- scheduleEvent(sim, start(sim), "WB_NonForestedVegClasses", "reComputeNonForestedAreaMap",
+                           eventPriority = mapPriority)
     },
     
     reComputeNonForestedAreaMap = {
       sim <- reComputeNonForestedAreaMap(sim)
-      sim <- scheduleEvent(sim, time(sim) + P(sim)$WB_NonForestedVegClassesTimeStep, "WB_NonForestedVegClasses", "reComputeNonForestedAreaMap")
+      # Use the same time origin as the other map updates to avoid drift.
+      mod$nonforestMapIndex <- mod$nonforestMapIndex + 1L
+      nextTime <- start(sim) + mod$nonforestMapIndex * mod$nonforestMapInterval
+      if (nextTime <= end(sim))
+        sim <- scheduleEvent(sim, nextTime, "WB_NonForestedVegClasses", "reComputeNonForestedAreaMap",
+                             eventPriority = mapPriority)
     },
     warning(noEventWarning(sim))
   )

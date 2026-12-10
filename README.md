@@ -27,7 +27,10 @@ The different classes set in the resulting raster depend on which raster is used
 - A land cover SpatRaster provided to the module when initiating the simulation.
 - The default [NTEMS](https://opendata.nfis.org/mapserver/nfis-change_eng.html) land cover raster.
 
-The module time step would normally be the same 10 year period used by LandR.
+By default, the map interval follows the Biomass_core succession interval.
+At shared times, this map runs at
+priority `8.4`, after Biomass_core updates the pixel groups and before lichen
+mapping (`8.8`).
 
 WB_NonForestedVegClasses is dynamic because it depends on forest pixel produced by the biomass_core module which is itself dynamic.
 
@@ -43,7 +46,7 @@ Racine, P., Caseiro Guilhem, A., Cumming, S.G. (2026) *WB_NonForestedVegClasses:
 
 | Parameter | Class | Default | Description |
 | --- | --- | --- | --- |
-| WB_NonForestedVegClassesTimeStep | integer | 10 | Module return interval, at which the SpatRaster is regenerated. |
+| WB_NonForestedVegClassesTimeStep | numeric | `NA` | Years between nonforest vegetation map updates. `NA` follows Biomass_core, or uses 10 years when run standalone. |
 | baseLCCYear | integer | 2010 | Year of the NTEMS land cover raster to download if no other land cover raster is used. |
 
 
