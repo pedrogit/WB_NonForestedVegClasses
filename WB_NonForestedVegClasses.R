@@ -11,7 +11,7 @@ defineModule(sim, list(
   timeunit = "year",
   # citation = list("citation.bib"),
   # documentation = list("NEWS.md", "README.md", "WB_LichenBiomass.Rmd"),
-  reqdPkgs = list("reproducible"),
+  reqdPkgs = list("SpaDES.core", "reproducible", "terra", "LandR"),
   loadOrder = list(after = c("Biomass_core")),
   parameters = rbind(
     defineParameter("WB_NonForestedVegClassesTimeStep", "numeric", NA_real_, NA, NA,
@@ -29,6 +29,10 @@ defineModule(sim, list(
     expectsInput(objectName = "rasterToMatch", 
                  objectClass = "SpatRaster",
                  desc = "A raster version of the `studyArea`"),
+    expectsInput(objectName = "rstLCC",
+                 objectClass = "SpatRaster",
+                 desc = "Optional land cover from the caller or an upstream module, used only if no explicit base land-cover map is supplied.",
+                 sourceURL = NA),
     expectsInput(objectName = "WB_NonForestedVegClassesBaseLCCMap", 
                  objectClass = "SpatRast", 
                  desc = "", 
@@ -85,8 +89,8 @@ Init <- function(sim){
   }
   # Project, crop and mask the base LCC map to rasterToMatch
   # This is done only once wherever the LCC was instanciated from (default, rstLCC or simInit)
-  if (!.compareRas(sim$WB_NonForestedVegClassesBaseLCCMap, sim$rasterToMatch, stopOnError = FALSE)){
-    sim$WB_NonForestedVegClassesBaseLCCMap <- postProcess(
+  if (!LandR::.compareRas(sim$WB_NonForestedVegClassesBaseLCCMap, sim$rasterToMatch, stopOnError = FALSE)){
+    sim$WB_NonForestedVegClassesBaseLCCMap <- reproducible::postProcess(
       sim$WB_NonForestedVegClassesBaseLCCMap,
       projectTo = sim$rasterToMatch,
       method = "mode",
@@ -122,7 +126,7 @@ reComputeNonForestedAreaMap <- function(sim) {
     message("Please provide one. Creating random map ", pixelGroupRastWidth, " pixels by ",
             pixelGroupRastWidth, " pixels with ", nbGroup, " groups...")
 
-    sim$pixelGroupMap <- Cache(
+    sim$pixelGroupMap <- reproducible::Cache(
       getRandomCategoricalMap,
       origin = c(-667296, 1758502),
       ncol = pixelGroupRastWidth,

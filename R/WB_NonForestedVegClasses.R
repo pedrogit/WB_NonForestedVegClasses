@@ -11,15 +11,15 @@ computeNonForestedAreaMap <- function(baseLCCMap, pgm){
   )
   # Reassign it names (for nicer plotting) 
   names(nonForestedVegClassesMap) <- "nonForestedVegClasses"
-  varnames(nonForestedVegClassesMap) <- "nonForestedVegClasses"
+  terra::varnames(nonForestedVegClassesMap) <- "nonForestedVegClasses"
   return (nonForestedVegClassesMap)
 }
 
 getWB_NonForestedVegClassesBaseLCCMap <- function(year, cachePath, baseRast){
   lccURL <- paste0("https://opendata.nfis.org/downloads/forest_change/CA_forest_VLCE2_", year, ".zip")
   lccTF <- paste0("CA_forest_VLCE2_", year, ".tif")
-  LCCMap <- Cache(
-    prepInputs,
+  LCCMap <- reproducible::Cache(
+    reproducible::prepInputs,
     url = lccURL,
     targetFile = lccTF,
     destinationPath = cachePath,
@@ -28,7 +28,7 @@ getWB_NonForestedVegClassesBaseLCCMap <- function(year, cachePath, baseRast){
     projectTo = baseRast,
     method = "near",
     overwrite = TRUE,
-    writeTo = .suffix("rstLCC.tif", paste0("_NTEMS_", year)),
+    writeTo = reproducible::.suffix("rstLCC.tif", paste0("_NTEMS_", year)),
     userTags = c("WB_NonForestedVegClassesBaseLCCMap", "NTEMS", year)
   )
   # Convert to factor and add more descriptive labels
@@ -40,6 +40,6 @@ getWB_NonForestedVegClassesBaseLCCMap <- function(year, cachePath, baseRast){
 
   # Assign names (for nicer plotting) 
   names(LCCMap) <- "nonForestedVegClasses"
-  varnames(LCCMap) <- "nonForestedVegClasses"
+  terra::varnames(LCCMap) <- "nonForestedVegClasses"
   return(LCCMap)
 }

@@ -19,13 +19,15 @@ These modules are derived from extensive empirical research in the northwest bor
 
 The `WB_LichenBiomass` module compute lichen biomass using two different models: one for forested areas and another one for non-forested areas. The purpose of the `WB_NonForestedVegClasses` module is to provide `WB_LichenBiomass` with classified non-forested areas.
 
-At each simulation step, `WB_NonForestedVegClasses` creates a `SpatRaster` of non-forested vegetation classes for pixels that, according to `LandR`, are non-forested by simply setting those pixels to NA. It also set pixels that are outside the study area to NA.
+At each map update, `WB_NonForestedVegClasses` masks forested cells (non-`NA` in `pixelGroupMap`) out of the base land-cover raster.
 
 The different classes set in the resulting raster depend on which raster is used as base land cover raster. This base land cover raster is either, in order of preference:
 
-- The same `sim$rstLCC` `SpatRaster` instanciated and used by LandR.
-- A land cover `SpatRaster` provided to the module when initiating the simulation.
-- The default [NTEMS](https://opendata.nfis.org/mapserver/nfis-change_eng.html) land cover raster.
+- An explicit `WB_NonForestedVegClassesBaseLCCMap` supplied to `simInit()`.
+- `rstLCC`, supplied to `simInit()` or provided by an upstream module such as `Biomass_borealDataPrep`. The module recodes class `240` to shrub (`50`) in its copy, without modifying `rstLCC`.
+- The [NTEMS](https://opendata.nfis.org/mapserver/nfis-change_eng.html) land-cover raster (`baseLCCYear = 2010` by default), if neither input is supplied or advertised by another module.
+
+`rstLCC` is optional. Its declaration exposes the producer–consumer link in SpaDES's dependency graph without making standalone runs supply it. A module advertising `rstLCC` must make it available by the nonforest `init` event if no explicit base map is supplied.
 
 By default, the map interval follows the `Biomass_core` succession interval.
 At shared times, this map runs at
@@ -56,7 +58,8 @@ Racine, P., Caseiro Guilhem, A., Cumming, S.G. (2026) *WB_NonForestedVegClasses:
 | --- | --- | --- |
 | `pixelGroupMap` | `SpatRast` | Forested area as defined by the `pixelGroupMap` raster produced by the `Biomass_core` module or an equivalent raster. |
 | `rasterToMatch` | `SpatRast` | Study area as defined by the `rasterToMatch` raster used by the `Biomass_core` module or an equivalent raster. |
-| `WB_NonForestedVegClassesBaseLCCMap` | `SpatRast` | Base land cover raster. Default to either `sim$rstLCC` or the downloaded NTEMS raster if not provided at simulation initiation with simInit(). |
+| `WB_NonForestedVegClassesBaseLCCMap` | `SpatRaster` | Optional explicit base land-cover raster; takes precedence over `rstLCC`. |
+| `rstLCC` | `SpatRaster` | Optional shared land-cover raster, reused when an explicit base map is not supplied. |
 
 ### Module Outputs
 
@@ -67,6 +70,12 @@ Racine, P., Caseiro Guilhem, A., Cumming, S.G. (2026) *WB_NonForestedVegClasses:
 ### Code
 
 The code is available here: https://github.com/pedrogit/WB_NonForestedVegClasses
+
+### Dependencies and tests
+
+The module directly uses `SpaDES.core` for simulation and input handling, `reproducible` for caching and raster preparation, `terra` for raster operations, and `LandR` for geometry checks.
+
+From the module directory, run `testthat::test_dir("tests/testthat")`. The offline fixtures use `testthat` and `withr`; neither is needed at runtime.
 
 ### Minimal Self Contained Workflow Example
 
