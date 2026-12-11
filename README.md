@@ -25,7 +25,7 @@ The different classes set in the resulting raster depend on which raster is used
 
 - An explicit `WB_NonForestedVegClassesBaseLCCMap` supplied to `simInit()`.
 - `rstLCC`, supplied to `simInit()` or provided by an upstream module such as `Biomass_borealDataPrep`. The module recodes class `240` to shrub (`50`) in its copy, without modifying `rstLCC`.
-- The [NTEMS](https://opendata.nfis.org/mapserver/nfis-change_eng.html) land-cover raster (`baseLCCYear = 2010` by default), if neither input is supplied or advertised by another module.
+- SCANFI V3 land cover (2020 by default), if neither input is supplied or advertised by another module. Set `params$WB_NonForestedVegClasses$useNTEMS <- TRUE` before `simInit()` to use [NTEMS](https://opendata.nfis.org/mapserver/nfis-change_eng.html) instead (2010 by default). LandR crosswalks V3 to the land-cover codes used here, including rock (`30`); NTEMS keeps its own legend.
 
 `rstLCC` is optional. Its declaration exposes the producer–consumer link in SpaDES's dependency graph without making standalone runs supply it. A module advertising `rstLCC` must make it available by the nonforest `init` event if no explicit base map is supplied.
 
@@ -49,7 +49,8 @@ Racine, P., Caseiro Guilhem, A., Cumming, S.G. (2026) *WB_NonForestedVegClasses:
 | Parameter | Class | Default | Description |
 | --- | --- | --- | --- |
 | `WB_NonForestedVegClassesTimeStep` | `numeric` | `NA` | Years between nonforest vegetation map updates. `NA` follows `Biomass_core`, or uses 10 years when run standalone. |
-| `baseLCCYear` | `integer` | `2010` | Year of the NTEMS land cover raster to download if no other land cover raster is used. |
+| `useNTEMS` | `logical` | `FALSE` | Select NTEMS instead of SCANFI V3 for fallback retrieval only. |
+| `baseLCCYear` | `numeric` | `NA` | Override the selected fallback year. `NA` selects 2020 for SCANFI or 2010 for NTEMS. |
 
 
 ### Expected Module Inputs

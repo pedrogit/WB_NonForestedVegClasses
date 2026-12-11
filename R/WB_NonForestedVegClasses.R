@@ -15,6 +15,31 @@ computeNonForestedAreaMap <- function(baseLCCMap, pgm){
   return (nonForestedVegClassesMap)
 }
 
+#' Prepare SCANFI V3 land cover on the fallback grid using nearest-neighbor resampling.
+getWB_NonForestedVegClassesBaseLCCMap_SCANFI <- function(year, inputPath, baseRast) {
+  lcc <- LandR::prepInputs_SCANFI_LCC_FAO(
+    year = year, dataVersion = "V3", disturbedCode = 240,
+    destinationPath = inputPath, cropTo = baseRast, maskTo = baseRast,
+    projectTo = baseRast, resampleMethod = "near"
+  )
+  formatNonforestSCANFI(lcc)
+}
+
+#' Recode disturbed cells and attach the SCANFI legend, including rock (30).
+formatNonforestSCANFI <- function(lcc) {
+  # Drop any upstream labels before comparing and recoding the numeric cell codes.
+  levels(lcc) <- NULL
+  lcc[lcc == 240] <- 50
+  levels(lcc) <- data.frame(
+    value = c(0L, 20L, 30L, 40L, 50L, 100L, 210L, 220L, 230L),
+    class = c("0-unclassified", "20-water", "30-rock", "40-bryoids",
+              "50-shrubs", "100-herbs", "210-coniferous", "220-broadleaf", "230-mixedwood")
+  )
+  names(lcc) <- "nonForestedVegClasses"
+  terra::varnames(lcc) <- "nonForestedVegClasses"
+  lcc
+}
+
 getWB_NonForestedVegClassesBaseLCCMap <- function(year, cachePath, baseRast){
   lccURL <- paste0("https://opendata.nfis.org/downloads/forest_change/CA_forest_VLCE2_", year, ".zip")
   lccTF <- paste0("CA_forest_VLCE2_", year, ".tif")

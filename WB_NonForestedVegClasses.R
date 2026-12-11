@@ -16,8 +16,10 @@ defineModule(sim, list(
   parameters = rbind(
     defineParameter("WB_NonForestedVegClassesTimeStep", "numeric", NA_real_, NA, NA,
                     "Years between nonforest map updates. NA follows Biomass_core, or defaults to 10 years without it."),
-    defineParameter("baseLCCYear", "numeric", 2010, NA, NA,
-                    "Year of the default LCC to load.")
+    defineParameter("useNTEMS", "logical", FALSE, NA, NA,
+                    "Use NTEMS instead of SCANFI when neither land-cover input is supplied."),
+    defineParameter("baseLCCYear", "numeric", NA_real_, NA, NA,
+                    "Fallback land-cover year. NA uses 2020 for SCANFI or 2010 for NTEMS.")
   ),
   inputObjects = rbind(
     expectsInput(objectName = "pixelGroupMap",
@@ -163,31 +165,22 @@ reComputeNonForestedAreaMap <- function(sim) {
                "in sim before WB_NonForestedVegClasses can be initialized..."))
   }
   ##############################################################################
-  # Download a LLC raster if necessary
+  # Fetch the selected land-cover source only when no module or caller provides one.
   ##############################################################################
   if(!suppliedElsewhere("rstLCC", sim) && 
      !suppliedElsewhere("WB_NonForestedVegClassesBaseLCCMap", sim)){
-    message("##############################################################################")   
-    message("Neither sim$rstLCC, nor WB_NonForestedVegClassesBaseLCCMap were supplied.")   
-    message("Please provide one or the other. By default we are using NTEMS land cover")   
-    message("from https://opendata.nfis.org/mapserver/nfis-change_eng.html...")
-
-    # sim$WB_NonForestedVegClassesBaseLCCMap <- Cache(prepInputs_NTEMS_LCC_FAO,
-    #   year = P(sim)$baseLCCYear,
-    #   maskTo = baseRast,
-    #   cropTo = baseRast,
-    #   projectTo = baseRast,
-    #   disturbedCode = 50, # set FAO disturbed areas to shrub
-    #   destinationPath = asPath(inputPath(sim), 1),
-    #   overwrite = TRUE,
-    #   # writeTo = .suffix("rstLCC.tif", paste0("_", P(sim)$.studyAreaName, "_", P(sim)$dataYear)),
-    #   userTags = c("WB_NonForestedVegClassesBaseLCCMap", currentModule(sim),
-    #                "FAO_NTEMS", P(sim)$baseLCCYear))
-    sim$WB_NonForestedVegClassesBaseLCCMap <- getWB_NonForestedVegClassesBaseLCCMap(
-      P(sim)$baseLCCYear,
-      getPaths()$cachePath,
-      baseRast
-    )
+    useNTEMS <- isTRUE(P(sim)$useNTEMS)
+    year <- P(sim)$baseLCCYear
+    if (is.na(year)) year <- if (useNTEMS) 2010 else 2020
+    source <- if (useNTEMS) "NTEMS" else "SCANFI V3"
+    message("No land-cover raster supplied; using ", source, " ", year, ".")
+    sim$WB_NonForestedVegClassesBaseLCCMap <- if (useNTEMS) {
+      getWB_NonForestedVegClassesBaseLCCMap(year, getPaths()$cachePath, baseRast)
+    } else {
+      # Use the full study grid to avoid masking the nonforest cells in pixelGroupMap.
+      scanfiGrid <- if (is.null(sim$rasterToMatch)) terra::init(baseRast, 1) else sim$rasterToMatch
+      getWB_NonForestedVegClassesBaseLCCMap_SCANFI(year, inputPath(sim), scanfiGrid)
+    }
   }
 
   return(invisible(sim))
